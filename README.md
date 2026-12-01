@@ -1,69 +1,41 @@
 # Calcolo prezzi lavoro
 
-Sito web responsive in italiano, con autenticazione lato server, destinato a Cloudflare Workers. Nessuna registrazione, database o libreria frontend. Un'unica coppia fissa username/password. Il calcolo viene effettuato nel browser solo dopo il login.
+Versione 2 — sito statico responsive su GitHub Pages, senza Cloudflare, database o registrazione. Due account fissi.
 
-## Pubblicazione tramite GitHub e Cloudflare (consigliata)
+## Prima pubblicazione
 
-1. Crea un repository **privato** su GitHub chiamato `calcolo-prezzi-lavoro` e carica il contenuto di questa cartella (inclusi `src/index.js` e `wrangler.jsonc`; non caricare segreti).
-2. In [Cloudflare Dashboard](https://dash.cloudflare.com/), apri **Workers & Pages > Create application**, scegli GitHub e autorizza l'accesso al nuovo repository. Selezionalo.
-3. Nome Worker: `calcolo-prezzi-lavoro` (deve coincidere con `wrangler.jsonc`). Root: `/`, branch: `main`, comando di build: lascia vuoto, comando di deploy: `npx wrangler deploy`. Se disponibile, disabilita i preview automatici per altri branch. Salva e pubblica.
-4. Apri il Worker, vai in **Settings > Variables and Secrets** (variabili di runtime, non quelle di build) e aggiungi tre variabili di tipo **Secret**:
+1. Apri **Settings > Secrets and variables > Actions > New repository secret** e crea quattro Secrets:
 
 | Nome | Valore |
-| --- | --- |
-| `APP_USERNAME` | Username fisso scelto da te |
-| `APP_PASSWORD` | Password fissa, lunga almeno 12 caratteri, preferibilmente casuale e unica |
-| `SESSION_SECRET` | Stringa casuale di almeno 32 caratteri (diversa dalla password). Non serve ricordarla. |
+|---|---|
+| APP_USERNAME_1 | Username del primo account |
+| APP_PASSWORD_1 | Password del primo account |
+| APP_USERNAME_2 | Username del secondo account (diverso dal primo) |
+| APP_PASSWORD_2 | Password del secondo account |
 
-Puoi generare `SESSION_SECRET` con un password manager, oppure con `node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"`.
+Non inserire le credenziali direttamente nei sorgenti. Usa password dedicate, non riutilizzate da altri servizi.
 
-5. Salva e pubblica le modifiche. Apri il link HTTPS `workers.dev` mostrato da Cloudflare. Prima della configurazione dei segreti il sito restituisce un errore 503 e non espone il calcolatore.
+2. Apri **Settings > Pages > Build and deployment > Source** e seleziona **GitHub Actions**. GitHub Pages richiede un piano compatibile con repository privati, ad esempio GitHub Pro. Se hai GitHub Free, un repository pubblico permette la pubblicazione, ma renderebbe pubblici anche i sorgenti del calcolatore: non cambiare visibilità senza accettare questa conseguenza.
+3. Apri **Actions > Pubblica su GitHub Pages > Run workflow > Run workflow** (branch main).
+4. Dopo la pubblicazione, trovi il link del sito in Settings > Pages, normalmente https://anima-95.github.io/calcolo-prezzi-lavoro/.
 
-Riferimenti ufficiali: https://developers.cloudflare.com/workers/ci-cd/builds/ e https://developers.cloudflare.com/workers/configuration/secrets/.
+Ogni modifica al branch main pubblica automaticamente la nuova versione. Dopo aver modificato solo i Secrets, esegui manualmente il workflow per aggiornare il sito.
 
-### Alternativa senza GitHub
+## Tariffe
 
-Crea un Worker vuoto/Hello World nella dashboard, sostituisci tutto il suo codice con `src/index.js`, pubblica e aggiungi gli stessi tre Secret. Tutto il sito (HTML, CSS, JS e autenticazione) e' contenuto in quel singolo file. Anche in questo caso, conserva il sorgente in un repository privato per la manutenzione.
+Apri src/index.js e modifica il blocco TARIFFE all'inizio. Valori iniziali:
 
-### Cambiare username o password
+- euroPerKm: 1
+- quotaFissa: 10
+- unaPersona: 20
+- duePersone: 35 (tariffa complessiva)
 
-Modifica il relativo Secret nella dashboard, salva e pubblica. Il nuovo valore sostituisce quello precedente; anche le vecchie sessioni diventano invalide. Non inserire mai le credenziali in HTML, JavaScript lato client, GitHub o in file di configurazione versionati. Il segreto di sessione non viene inviato al browser.
+Formula: km * euroPerKm + quotaFissa + (ore + minuti / 60) * tariffa oraria. Nessun raddoppio automatico dei km. Modificando qualsiasi campo, il risultato scompare immediatamente. Esempio: 25 km, 2h30: 85,00 EUR con una persona, 122,50 EUR con due.
 
-## Cambiare le tariffe
+## Accesso
 
-All'inizio di `src/index.js`, modifica esclusivamente questo blocco (valori in euro, con punto come separatore decimale):
+La Action genera una sola pagina HTML. Il calcolatore (markup e tariffe) viene cifrato per ciascuna coppia di credenziali. Il browser lo apre dopo il login. Le password non vengono pubblicate in chiaro; non si tratta di autenticazione server-side e il sito non protegge da tentativi offline di indovinare le credenziali. Utile per evitare accessi casuali, non per dati sensibili. Nessuna persistenza della sessione: ricaricando la pagina o premendo Esci occorre effettuare nuovamente il login. Un vecchio file statico già scaricato resta utilizzabile con le vecchie credenziali: cambiare le password aggiorna la versione online, non revoca eventuali copie precedenti. Il codice del calcolatore è visibile agli utenti con accesso al repository.
 
-```js
-export const TARIFFE = Object.freeze({
-  euroPerKm: 1,
-  quotaFissa: 10,
-  unaPersona: 20,
-  duePersone: 35,
-});
-```
+## Sviluppo
 
-Salva il file e pubblica nuovamente il Worker. Con GitHub collegato, un commit sul branch principale attiva il deploy automatico. La tariffa per due persone e' complessiva, non va moltiplicata per due. I km vengono utilizzati esattamente come inseriti, senza raddoppiare automaticamente la distanza. Eventuali nuovi valori saranno indicati automaticamente anche nella nota del risultato.
-
-## Funzionamento
-
-`totale = km * euroPerKm + quotaFissa + (ore + minuti/60) * tariffaOraria`
-
-- La distanza puo' essere intera o decimale (fino a due cifre dopo virgola o punto).
-- Selezione da 1 o 2 persone, predefinita a 1.
-- Ore intere non negative e minuti interi da 0 a 59; e' possibile lasciare uno dei due campi vuoto, equivalente a zero.
-- Il prezzo totale compare solo dopo Calcola, in euro con due decimali. Modificando qualsiasi campo, il risultato scompare immediatamente.
-- Esempio: 25 km, 2 ore e 30 minuti: 85,00 EUR (1 persona), 122,50 EUR (2 persone).
-
-## Sicurezza e limiti
-
-Le credenziali sono controllate dal Worker, non dal browser. Cookie di sessione firmato HMAC-SHA-256 (12 ore), Secure, HttpOnly, SameSite=Strict. Login e logout con POST; nessuna cache, nessun caricamento di risorse esterne, Content Security Policy e protezioni anti-framing. Non serve un database. Il logout elimina il cookie locale; un eventuale cookie rubato resta valido fino a scadenza o modifica di una credenziale/segreto. Non viene implementato un contatore persistente dei tentativi di login: usa una password forte e valuta una regola di rate limiting Cloudflare per POST /login, se disponibile per il tuo dominio/piano. Condividere una singola credenziale non consente di distinguere gli utenti o revocare il singolo accesso. Il progetto non memorizza i preventivi.
-
-## Test e sviluppo locale
-
-Con Node.js 22 o superiore:
-
-```sh
-npm test
-```
-
-Per avviare in locale, copia `.dev.vars.example` in `.dev.vars`, imposta le tre credenziali locali, quindi esegui `npm run dev`. Wrangler richiede internet al primo avvio. Il cookie Secure e' pensato per HTTPS; per il collaudo del login usa localhost, oppure il Worker pubblicato via HTTPS. Per un deploy manuale da terminale, `npx wrangler login`, poi `npm run deploy` e configura i Secret dalla dashboard (oppure `npx wrangler secret put NOME_SECRET`).
+Node.js 22+; nessuna dipendenza npm. Esegui `npm test` per i test e `npm run build` con i quattro valori impostati come variabili d'ambiente (non usare credenziali reali per i test locali). Il risultato è in dist/index.html, ignorato da Git. In produzione viene pubblicata esclusivamente la cartella dist.

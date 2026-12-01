@@ -35,6 +35,7 @@ function showCalculator(data) {
   const rates = data.rates;
   const form = root.querySelector('#price-form');
   const kmInput = root.querySelector('#km');
+  const materialInput = root.querySelector('#material');
   const peopleInput = root.querySelector('#people');
   const hoursInput = root.querySelector('#hours');
   const minutesInput = root.querySelector('#minutes');
@@ -54,7 +55,7 @@ function showCalculator(data) {
     try {
       if (!/^\d+(?:[.,]\d{1,2})?$/.test(rawKm)) throw new Error('Inserisci una distanza valida in km (es. 25 o 25,5).');
       if (hoursInput.value === '' && minutesInput.value === '') throw new Error('Inserisci le ore e/o i minuti lavorati.');
-      const price = calculatePrice(km, people, hours, minutes, rates);
+      const price = calculatePrice(km, people, hours, minutes, rates, materialInput.value);
       root.querySelector('#amount').textContent = currency.format(price.total);
       root.querySelector('#rate').textContent = 'Tariffa considerata: ' + currency.format(price.hourlyRate) + '/ora per ' + (people === 1 ? '1 persona.' : '2 persone (complessivi).');
       result.hidden = false;

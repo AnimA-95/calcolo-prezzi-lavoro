@@ -1,6 +1,6 @@
 # Calcolo prezzi lavoro
 
-Versione 2 — sito statico responsive su GitHub Pages, senza Cloudflare, database o registrazione. Due account fissi.
+Versione 2.1 — sito statico responsive su GitHub Pages, senza Cloudflare, database o registrazione. Due account fissi.
 
 ## Prima pubblicazione
 
@@ -29,8 +29,13 @@ Apri src/index.js e modifica il blocco TARIFFE all'inizio. Valori iniziali:
 - quotaFissa: 10
 - unaPersona: 20
 - duePersone: 35 (tariffa complessiva)
+- ricaricoMaterialePercentuale: 15 (ricarico sul solo costo del materiale)
 
-Formula: km * euroPerKm + quotaFissa + (ore + minuti / 60) * tariffa oraria. Nessun raddoppio automatico dei km. Modificando qualsiasi campo, il risultato scompare immediatamente. Esempio: 25 km, 2h30: 85,00 EUR con una persona, 122,50 EUR con due.
+Formula: km * euroPerKm + costoMateriale * (1 + ricaricoMaterialePercentuale / 100) + quotaFissa + (ore + minuti / 60) * tariffa oraria. Nessun raddoppio automatico dei km. Costo materiale facoltativo: vuoto equivale a zero; punto o virgola, fino a due decimali. Modificando qualsiasi campo, incluso il materiale, il risultato scompare immediatamente. Esempio: 25 km, materiale 100 EUR, 2h30: 200,00 EUR con una persona, 237,50 EUR con due. Senza materiale: 85,00 EUR e 122,50 EUR.
+
+## Ripristino versione precedente
+
+Il branch `backup/v2.0-prima-costo-materiale` conserva la versione funzionante precedente. Per ripristinarla su main, annulla il commit della versione 2.1 con un nuovo commit (git revert), quindi pubblica nuovamente tramite GitHub Actions. I Secrets non cambiano.
 
 ## Accesso
 

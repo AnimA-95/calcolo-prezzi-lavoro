@@ -18,6 +18,23 @@ test('formula and rounding', () => {
   assert.equal(calculatePrice(0,2,0,1,TARIFFE).total,10.58);
   assert.equal(calculatePrice(12.5,2,0,0,TARIFFE).total,22.5);
 });
+test('material cost with 15% markup, both decimal separators and optional field', () => {
+  assert.deepEqual(calculatePrice(25,1,2,30,TARIFFE,'100'),{total:200,hourlyRate:20});
+  assert.deepEqual(calculatePrice(25,2,2,30,TARIFFE,'100'),{total:237.5,hourlyRate:35});
+  assert.equal(calculatePrice(25,1,2,30,TARIFFE,'12,50').total,99.38);
+  assert.equal(calculatePrice(25,1,2,30,TARIFFE,'12.50').total,99.38);
+  assert.equal(calculatePrice(25,1,2,30,TARIFFE,12.5).total,99.38);
+  assert.equal(calculatePrice(25,1,2,30,TARIFFE,'').total,85);
+  assert.equal(calculatePrice(25,1,2,30,TARIFFE,'  ').total,85);
+  assert.equal(calculatePrice(25,1,2,30,TARIFFE,'0').total,85);
+  assert.equal(calculatePrice(25,1,2,30,TARIFFE,',5').total,85.58);
+  assert.equal(calculatePrice(25,1,2,30,{...TARIFFE,ricaricoMaterialePercentuale:20},100).total,205);
+});
+test('reject invalid material costs', () => {
+  for (const value of ['-1','1,234','1.2.3','1,2.3','abc','1e2',-1,NaN,Infinity,null]) {
+    assert.throws(()=>calculatePrice(25,1,2,30,TARIFFE,value),/costo materiale/);
+  }
+});
 test('reject invalid values', () => {
   for (const args of [[-1,1,1,0],[1,3,1,0],[1,1,-1,0],[1,1,1,60],[1,1,0.5,0],[NaN,1,0,0]]) assert.throws(()=>calculatePrice(...args,TARIFFE));
 });
@@ -38,6 +55,8 @@ test('both logins decrypt the same calculator; invalid password fails', async ()
   assert.deepEqual(a.rates,TARIFFE);
   assert.match(a.html, /<form id="price-form"/);
   assert.match(a.html, /id="logout"/);
+  assert.match(a.html, /id="km"[\s\S]*id="material"[\s\S]*id="people"/);
+  assert.match(a.html, /id="material"[^>]*placeholder="0,00"/);
   await assert.rejects(decrypt(accounts[0],env.APP_USERNAME_1,'wrong'));
   await assert.rejects(decrypt(accounts[0],env.APP_USERNAME_2,env.APP_PASSWORD_2));
 });
